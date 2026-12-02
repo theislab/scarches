@@ -66,7 +66,7 @@ class scPoliTrainer:
     leiden_flavor: String
         Implementation of the Leiden clustering that initializes the unlabeled prototypes:
         "igraph" (default; 2 iterations, the default scanpy has announced), "leidenalg" (run to
-        convergence, as before; orders of magnitude slower on large data) or "rapids" (on the GPU,
+        convergence, as before; much slower on large data) or "rapids" (on the GPU,
         requires rapids-singlecell).
     n_clusters: Integer
         Number of clusters to set for KMeans algorithm.
