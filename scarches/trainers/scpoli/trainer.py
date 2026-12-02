@@ -64,10 +64,10 @@ class scPoliTrainer:
         Clustering resolution to use for leiden clustering. Bigger values result in
         finer clusters.
     leiden_flavor: String
-        Implementation of the Leiden clustering. None (default) calls `scanpy.tl.leiden` with
-        scanpy's default flavor; "leidenalg" and "igraph" pick scanpy's flavor ("igraph", with
-        2 iterations, is much faster on large data; scanpy >= 1.10); "rapids" clusters on the
-        GPU with rapids-singlecell.
+        Implementation of the Leiden clustering that initializes the unlabeled prototypes:
+        "igraph" (default; 2 iterations, the default scanpy has announced), "leidenalg" (run to
+        convergence, as before; orders of magnitude slower on large data) or "rapids" (on the GPU,
+        requires rapids-singlecell).
     n_clusters: Integer
         Number of clusters to set for KMeans algorithm.
     unlabeled_weight: Float
@@ -100,7 +100,7 @@ class scPoliTrainer:
         pretraining_epochs=None,
         clustering: str = "leiden",
         clustering_res: float = 2,
-        leiden_flavor: str = None,
+        leiden_flavor: str = "igraph",
         n_clusters: int = None,
         unlabeled_weight: float = 0,
         eta: float = 1,

@@ -7,7 +7,7 @@ from sklearn.metrics import adjusted_rand_score
 from scarches.models.scpoli import scPoli
 from scarches.trainers.scpoli._utils import leiden_clusters
 
-FLAVORS = [None, "leidenalg", "igraph", "rapids"]
+FLAVORS = ["igraph", "leidenalg", "rapids"]
 
 
 @pytest.mark.parametrize("flavor", FLAVORS)
@@ -25,7 +25,7 @@ def test_leiden_clusters_unknown_flavor():
         leiden_clusters(np.zeros((10, 2), dtype=np.float32), resolution=1, flavor="louvain")
 
 
-def test_scpoli_unlabeled_prototypes_igraph():
+def test_scpoli_unlabeled_prototypes():
     rng = np.random.default_rng(0)
     cell_type = rng.integers(0, 3, 600)
     rates = rng.gamma(1, 2, size=(3, 100))
@@ -35,5 +35,5 @@ def test_scpoli_unlabeled_prototypes_igraph():
     model = scPoli(
         adata, condition_keys="batch", cell_type_keys="cell_type", labeled_indices=list(range(300))
     )
-    model.train(n_epochs=2, pretraining_epochs=1, leiden_flavor="igraph", clustering_res=0.5)
+    model.train(n_epochs=2, pretraining_epochs=1, clustering_res=0.5)
     assert len(model.prototypes_unlabeled_["mean"]) > 0

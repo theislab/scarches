@@ -313,10 +313,10 @@ def target_distribution(q):
 def kl_loss(p, q):
     return (p * torch.log(p / q)).sum(1).mean()
 
-def leiden_clusters(latent, resolution, flavor=None):
+def leiden_clusters(latent, resolution, flavor="igraph"):
     """Leiden clusters of the cells in `latent` (cells x dimensions), on its kNN graph.
 
-    `flavor` is None, "leidenalg", "igraph" or "rapids"; see `scPoliTrainer`.
+    `flavor` is "igraph", "leidenalg" or "rapids"; see `scPoliTrainer`.
     """
     adata = sc.AnnData(latent)
     if flavor == "rapids":
@@ -324,15 +324,12 @@ def leiden_clusters(latent, resolution, flavor=None):
 
         rsc.pp.neighbors(adata)
         rsc.tl.leiden(adata, resolution=resolution)
-    elif flavor in (None, "leidenalg", "igraph"):
+    elif flavor == "igraph":
         sc.pp.neighbors(adata)
-        if flavor is None:
-            sc.tl.leiden(adata, resolution=resolution)
-        else:
-            kwargs = dict(n_iterations=2, directed=False) if flavor == "igraph" else {}
-            sc.tl.leiden(adata, resolution=resolution, flavor=flavor, **kwargs)
+        sc.tl.leiden(adata, resolution=resolution, flavor="igraph", n_iterations=2, directed=False)
+    elif flavor == "leidenalg":
+        sc.pp.neighbors(adata)
+        sc.tl.leiden(adata, resolution=resolution, flavor="leidenalg")
     else:
-        raise ValueError(
-            f'leiden_flavor must be None, "leidenalg", "igraph" or "rapids", not {flavor!r}'
-        )
+        raise ValueError(f'leiden_flavor must be "igraph", "leidenalg" or "rapids", not {flavor!r}')
     return np.asarray(adata.obs["leiden"], dtype=int)
