@@ -2,6 +2,7 @@ import collections.abc as container_abcs
 import numpy as np
 import re
 import sys
+import scanpy as sc
 import torch
 from ...dataset import MultiConditionAnnotatedDataset
 
@@ -311,3 +312,27 @@ def target_distribution(q):
 
 def kl_loss(p, q):
     return (p * torch.log(p / q)).sum(1).mean()
+
+def leiden_clusters(latent, resolution, flavor=None):
+    """Leiden clusters of the cells in `latent` (cells x dimensions), on its kNN graph.
+
+    `flavor` is None, "leidenalg", "igraph" or "rapids"; see `scPoliTrainer`.
+    """
+    adata = sc.AnnData(latent)
+    if flavor == "rapids":
+        import rapids_singlecell as rsc
+
+        rsc.pp.neighbors(adata)
+        rsc.tl.leiden(adata, resolution=resolution)
+    elif flavor in (None, "leidenalg", "igraph"):
+        sc.pp.neighbors(adata)
+        if flavor is None:
+            sc.tl.leiden(adata, resolution=resolution)
+        else:
+            kwargs = dict(n_iterations=2, directed=False) if flavor == "igraph" else {}
+            sc.tl.leiden(adata, resolution=resolution, flavor=flavor, **kwargs)
+    else:
+        raise ValueError(
+            f'leiden_flavor must be None, "leidenalg", "igraph" or "rapids", not {flavor!r}'
+        )
+    return np.asarray(adata.obs["leiden"], dtype=int)
