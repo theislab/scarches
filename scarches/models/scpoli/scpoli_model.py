@@ -278,7 +278,8 @@ class scPoli(BaseMixin):
         eps
              torch.optim.Adam eps parameter
         kwargs
-             kwargs for the scPoli trainer.
+             kwargs for the scPoli trainer, such as `leiden_flavor` for the clustering that
+             initializes the unlabeled prototypes.
         """
         self.prototype_training_ = prototype_training
         self.unlabeled_prototype_training_ = unlabeled_prototype_training

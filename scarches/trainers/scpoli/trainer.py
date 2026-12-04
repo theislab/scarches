@@ -8,7 +8,7 @@ import torch
 import torch.nn as nn
 from sklearn.cluster import KMeans
 import logging
-from ._utils import make_dataset, cov, custom_collate, print_progress
+from ._utils import make_dataset, cov, custom_collate, print_progress, leiden_clusters
 from ...utils.monitor import EarlyStopping
 
 
@@ -63,6 +63,11 @@ class scPoliTrainer:
     clustering_res: Float
         Clustering resolution to use for leiden clustering. Bigger values result in
         finer clusters.
+    leiden_flavor: String
+        Implementation of the Leiden clustering that initializes the unlabeled prototypes:
+        "igraph" (default; 2 iterations, the default scanpy has announced), "leidenalg" (run to
+        convergence, as before; much slower on large data) or "rapids" (on the GPU,
+        requires rapids-singlecell).
     n_clusters: Integer
         Number of clusters to set for KMeans algorithm.
     unlabeled_weight: Float
@@ -95,6 +100,7 @@ class scPoliTrainer:
         pretraining_epochs=None,
         clustering: str = "leiden",
         clustering_res: float = 2,
+        leiden_flavor: str = "igraph",
         n_clusters: int = None,
         unlabeled_weight: float = 0,
         eta: float = 1,
@@ -186,6 +192,7 @@ class scPoliTrainer:
         self.n_clusters = n_clusters
         self.unlabeled_weight = unlabeled_weight
         self.clustering_res = clustering_res
+        self.leiden_flavor = leiden_flavor
         self.pretraining_epochs = pretraining_epochs
         self.use_early_stopping_orig = self.use_early_stopping
 
@@ -483,16 +490,12 @@ class scPoliTrainer:
                         f"\nInitializing unlabeled prototypes with Leiden "
                         f"with an unknown number of  clusters."
                     )
-                lat_adata = sc.AnnData(lat_array)
-                sc.pp.neighbors(lat_adata)
-                sc.tl.leiden(lat_adata, resolution=self.clustering_res)
-
                 features = pd.DataFrame(
-                    lat_adata.X, index=np.arange(0, lat_adata.shape[0])
+                    lat_array, index=np.arange(0, lat_array.shape[0])
                 )
                 group = pd.Series(
-                    np.asarray(lat_adata.obs["leiden"], dtype=int),
-                    index=np.arange(0, lat_adata.shape[0]),
+                    leiden_clusters(lat_array, self.clustering_res, self.leiden_flavor),
+                    index=np.arange(0, lat_array.shape[0]),
                     name="cluster",
                 )
                 merged_df = pd.concat([features, group], axis=1)
